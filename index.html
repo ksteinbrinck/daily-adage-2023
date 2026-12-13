@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#F8FAFC" />
+  <title>Daily Adage</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --accent: #EF5350;
+      --accent-soft: #FEF2F2;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      padding: 16px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .today-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .today-btn:active {
+      transform: scale(0.96);
+    }
+
+    .today-btn.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Category Filter Strip */
+    .category-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 6px;
+      scrollbar-width: none;
+    }
+
+    .category-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-pill.active {
+      color: #FFFFFF;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .cat-pill.active .cat-dot {
+      background: #FFFFFF !important;
+    }
+
+    /* Card Stage */
+    .card-stage {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .day-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .category-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .image-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #F1F5F9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .image-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .fallback-card {
+      width: 100%;
+      height: 100%;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: #FFFFFF;
+      position: relative;
+    }
+
+    .fallback-corner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 78px 78px 0 0;
+    }
+
+    .fallback-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .fallback-body {
+      font-size: 17px;
+      line-height: 1.5;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    .fallback-bar {
+      position: absolute;
+      bottom: 18px;
+      width: 96px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    /* Navigation & Actions */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .icon-btn:not(:disabled):active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.saved {
+      border-color: #F59E0B;
+      background: #FFFBEB;
+      color: #B45309;
+    }
+
+    /* Optional Reflection Drawer */
+    .reflection-box {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .reflection-toggle {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .reflection-content {
+      display: none;
+      margin-top: 8px;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .reflection-content.open {
+      display: flex;
+    }
+
+    .reflection-question {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #334155;
+      background: #F8FAFC;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .reflection-notes {
+      width: 100%;
+      min-height: 68px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+      color: var(--text);
+    }
+
+    .reflection-notes:focus {
+      outline: none;
+      border-color: #94A3B8;
+    }
+
+    /* Archive Strip */
+    .archive-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .archive-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
+    }
+
+    .archive-header span {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .archive-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+
+    .archive-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .day-chip {
+      min-width: 58px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .day-chip.current {
+      border-width: 2px;
+      font-weight: 800;
+    }
+
+    .day-chip .num {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .day-chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <h1 id="courseTitle">Daily Adage</h1>
+        <span id="semesterStatus">Loading schedule...</span>
+      </div>
+      <button id="jumpTodayBtn" class="today-btn hidden">Today</button>
+    </header>
+
+    <div id="categoryBar" class="category-bar"></div>
+
+    <main id="mainContainer"></main>
+
+    <section class="archive-section">
+      <div class="archive-header">
+        <span>Unlocked Days</span>
+        <span id="archiveCount"></span>
+      </div>
+      <div id="archiveStrip" class="archive-strip"></div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. APP SETTINGS & CATEGORY COLORS
+    // =========================================================================
+    const APP_CONFIG = {
+      courseTitle: "Daily Adage",
+      // Set your semester start date (YYYY-MM-DD). Advances 7 days a week.
+      semesterStartDate: "2026-01-12",
+      // Set to true while testing to unlock all cards in schedule.csv
+      previewAllDaysForTesting: false,
+      // Color coding by category (any new category gets an automatic fallback color)
+      categoryColors: {
+        "Success":       { hex: "#EF5350", bg: "#FEF2F2", text: "#B91C1C" },
+        "Process":       { hex: "#2563EB", bg: "#EFF6FF", text: "#1D4ED8" },
+        "Business":      { hex: "#0D9488", bg: "#F0FDFA", text: "#0F766E" },
+        "Collaboration": { hex: "#D97706", bg: "#FFFBEB", text: "#B45309" }
+      }
+    };
+
+    const FALLBACK_PALETTE = [
+      { hex: "#7C3AED", bg: "#F5F3FF", text: "#6D28D9" },
+      { hex: "#DB2777", bg: "#FDF2F8", text: "#BE185D" },
+      { hex: "#059669", bg: "#ECFDF5", text: "#047857" },
+      { hex: "#4F46E5", bg: "#EEF2FF", text: "#4338CA" }
+    ];
+
+    function getCategoryStyle(category) {
+      if (!category) return { hex: "#475569", bg: "#F1F5F9", text: "#334155" };
+      const key = Object.keys(APP_CONFIG.categoryColors).find(
+        k => k.toLowerCase() === category.trim().toLowerCase()
+      );
+      if (key) return APP_CONFIG.categoryColors[key];
+      let hash = 0;
+      for (let i = 0; i < category.length; i++) {
+        hash = category.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return FALLBACK_PALETTE[Math.abs(hash) % FALLBACK_PALETTE.length];
+    }
+
+    // =========================================================================
+    // 2. CSV PARSER (Reads schedule.csv directly)
+    // =========================================================================
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cell.trim());
+            cell = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(cell.trim());
+            rows.push(row);
+            row = [];
+            cell = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(cell.trim());
+            rows.push(row);
+            row = [];
+            cell = "";
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    // =========================================================================
+    // 3. STATE & SCHEDULING (7 Days a Week)
+    // =========================================================================
+    let allAdages = [];
+    let unlockedAdages = [];
+    let selectedCategory = "All";
+    let currentIndex = 0;
+    let savedDays = new Set(JSON.parse(localStorage.getItem("savedAdageDays") || "[]"));
+    let reflectionNotes = JSON.parse(localStorage.getItem("adageNotes") || "{}");
+
+    function getCurrentSemesterDay() {
+      const parts = APP_CONFIG.semesterStartDate.split("-").map(Number);
+      const start = new Date(parts[0], parts[1] - 1, parts[2]);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffMs = today - start;
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
+      return Math.max(1, diffDays);
+    }
+
+    function getFilteredAdages() {
+      if (selectedCategory === "All") return unlockedAdages;
+      if (selectedCategory === "Saved") {
+        return unlockedAdages.filter(item => savedDays.has(item.day));
+      }
+      return unlockedAdages.filter(
+        item => item.category.toLowerCase() === selectedCategory.toLowerCase()
+      );
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function renderCategories() {
+      const bar = document.getElementById("categoryBar");
+      const dynamicCats = [...new Set(unlockedAdages.map(a => a.category).filter(Boolean))];
+      const categories = ["All", ...dynamicCats, "Saved"];
+
+      bar.innerHTML = "";
+      categories.forEach(cat => {
+        const btn = document.createElement("button");
+        const isActive = selectedCategory.toLowerCase() === cat.toLowerCase();
+        const style = cat === "All"
+          ? { hex: "#0F172A" }
+          : cat === "Saved"
+            ? { hex: "#F59E0B" }
+            : getCategoryStyle(cat);
+
+        btn.className = "cat-pill" + (isActive ? " active" : "");
+        if (isActive) {
+          btn.style.backgroundColor = style.hex;
+        }
+
+        if (cat !== "All") {
+          const dot = document.createElement("span");
+          dot.className = "cat-dot";
+          dot.style.backgroundColor = style.hex;
+          btn.appendChild(dot);
+        }
+
+        const label = document.createElement("span");
+        label.textContent = cat;
+        btn.appendChild(label);
+
+        btn.onclick = () => {
+          selectedCategory = cat;
+          const list = getFilteredAdages();
+          currentIndex = Math.max(0, list.length - 1);
+          renderAll();
+        };
+
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderMainCard() {
+      const container = document.getElementById("mainContainer");
+      const list = getFilteredAdages();
+      const todayNum = getCurrentSemesterDay();
+      const todayBtn = document.getElementById("jumpTodayBtn");
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            No unlocked cards in <strong>${selectedCategory}</strong> yet.
+          </div>
+        `;
+        todayBtn.classList.remove("hidden");
+        return;
+      }
+
+      if (currentIndex >= list.length) currentIndex = list.length - 1;
+      if (currentIndex < 0) currentIndex = 0;
+
+      const item = list[currentIndex];
+      const catStyle = getCategoryStyle(item.category);
+      const isSaved = savedDays.has(item.day);
+      const latestUnlockedDay = unlockedAdages[unlockedAdages.length - 1]?.day;
+
+      if (selectedCategory === "All" && item.day === latestUnlockedDay) {
+        todayBtn.classList.add("hidden");
+      } else {
+        todayBtn.classList.remove("hidden");
+      }
+
+      const hasPrompt = item.prompt && item.prompt.trim().length > 0;
+      const savedNote = reflectionNotes[item.day] || "";
+
+      container.innerHTML = `
+        <article class="card-stage" style="border-top: 4px solid ${catStyle.hex};">
+          <div class="card-meta">
+            <span class="day-label">Day ${item.day}${item.day === todayNum ? " • Today" : ""}</span>
+            <span class="category-badge" style="background:${catStyle.bg}; color:${catStyle.text};">
+              <span class="cat-dot" style="background:${catStyle.hex};"></span>
+              ${item.category}
+            </span>
+          </div>
+
+          <div class="image-frame" id="imageFrame">
+            <img src="cards/${item.filename}" alt="Day ${item.day} - ${item.category}" id="cardImg" />
+          </div>
+
+          <div class="controls-row">
+            <div class="nav-group">
+              <button class="icon-btn" id="prevBtn" ${currentIndex === 0 ? "disabled" : ""}>← Prev</button>
+              <button class="icon-btn" id="nextBtn" ${currentIndex === list.length - 1 ? "disabled" : ""}>Next →</button>
+            </div>
+            <div class="nav-group">
+              <button class="icon-btn ${isSaved ? "saved" : ""}" id="saveBtn">
+                ${isSaved ? "★ Saved" : "☆ Save"}
+              </button>
+              <a class="icon-btn" href="cards/${item.filename}" download="${item.filename}" style="text-decoration:none;">
+                ↓ JPG
+              </a>
+            </div>
+          </div>
+
+          ${hasPrompt ? `
+            <div class="reflection-box">
+              <button class="reflection-toggle" id="reflectionToggle">
+                <span>Reflection Prompt</span>
+                <span id="reflectionChevron">${savedNote ? "Hide ▲" : "Open ▼"}</span>
+              </button>
+              <div class="reflection-content ${savedNote ? "open" : ""}" id="reflectionContent">
+                <p class="reflection-question" style="border-left-color:${catStyle.hex};">${item.prompt}</p>
+                <textarea class="reflection-notes" id="reflectionNotes" placeholder="Jot down a quick takeaway (saved on your phone)...">${savedNote}</textarea>
+              </div>
+            </div>
+          ` : ""}
+        </article>
+      `;
+
+      // Graceful preview fallback if user opens index.html before adding sample images
+      const imgEl = document.getElementById("cardImg");
+      imgEl.onerror = () => {
+        document.getElementById("imageFrame").innerHTML = `
+          <div class="fallback-card">
+            <div class="fallback-corner" style="border-color: ${catStyle.hex} transparent transparent transparent;"></div>
+            <div class="fallback-title" style="color:${catStyle.hex};">${item.category}</div>
+            <div class="fallback-body">${item.fallbackText || "Place <strong>" + item.filename + "</strong> inside the <strong>cards/</strong> folder."}</div>
+            <div class="fallback-bar" style="background:${catStyle.hex};"></div>
+          </div>
+        `;
+      };
+
+      document.getElementById("prevBtn").onclick = () => {
+        if (currentIndex > 0) {
+          currentIndex--;
+          renderAll();
+        }
+      };
+
+      document.getElementById("nextBtn").onclick = () => {
+        if (currentIndex < list.length - 1) {
+          currentIndex++;
+          renderAll();
+        }
+      };
+
+      document.getElementById("saveBtn").onclick = () => {
+        if (savedDays.has(item.day)) {
+          savedDays.delete(item.day);
+        } else {
+          savedDays.add(item.day);
+        }
+        localStorage.setItem("savedAdageDays", JSON.stringify([...savedDays]));
+        renderAll();
+      };
+
+      if (hasPrompt) {
+        const toggle = document.getElementById("reflectionToggle");
+        const content = document.getElementById("reflectionContent");
+        const chevron = document.getElementById("reflectionChevron");
+        const notes = document.getElementById("reflectionNotes");
+
+        toggle.onclick = () => {
+          const open = content.classList.toggle("open");
+          chevron.textContent = open ? "Hide ▲" : "Open ▼";
+        };
+
+        notes.oninput = () => {
+          reflectionNotes[item.day] = notes.value;
+          localStorage.setItem("adageNotes", JSON.stringify(reflectionNotes));
+        };
+      }
+    }
+
+    function renderArchive() {
+      const strip = document.getElementById("archiveStrip");
+      const list = getFilteredAdages();
+      const activeItem = list[currentIndex];
+      document.getElementById("archiveCount").textContent = `${list.length} card${list.length === 1 ? "" : "s"}`;
+
+      strip.innerHTML = "";
+      list.forEach((item, idx) => {
+        const style = getCategoryStyle(item.category);
+        const chip = document.createElement("button");
+        chip.className = "day-chip" + (activeItem && activeItem.day === item.day ? " current" : "");
+        if (activeItem && activeItem.day === item.day) {
+          chip.style.borderColor = style.hex;
+        }
+        chip.innerHTML = `
+          <span class="num">Day ${item.day}</span>
+          <span class="dot" style="background:${style.hex};"></span>
+        `;
+        chip.onclick = () => {
+          currentIndex = idx;
+          renderAll();
+        };
+        strip.appendChild(chip);
+      });
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderMainCard();
+      renderArchive();
+    }
+
+    document.getElementById("jumpTodayBtn").onclick = () => {
+      selectedCategory = "All";
+      currentIndex = Math.max(0, unlockedAdages.length - 1);
+      renderAll();
+    };
+
+    // =========================================================================
+    // 5. INITIALIZE APP
+    // =========================================================================
+    async function init() {
+      document.getElementById("courseTitle").textContent = APP_CONFIG.courseTitle;
+      const currentDay = getCurrentSemesterDay();
+      document.getElementById("semesterStatus").textContent =
+        APP_CONFIG.previewAllDaysForTesting
+          ? "Preview Mode • All Cards Unlocked"
+          : `Semester Day ${currentDay} • 7-Day Schedule`;
+
+      try {
+        const res = await fetch("schedule.csv?v=" + Date.now());
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+
+        // Skip header row
+        allAdages = rows.slice(1)
+          .filter(r => r.length >= 3 && r[0] && r[1])
+          .map(r => ({
+            day: parseInt(r[0], 10),
+            filename: r[1],
+            category: r[2],
+            prompt: r[3] || ""
+          }))
+          .sort((a, b) => a.day - b.day);
+
+        unlockedAdages = APP_CONFIG.previewAllDaysForTesting
+          ? allAdages
+          : allAdages.filter(item => item.day <= currentDay);
+
+        if (unlockedAdages.length === 0 && allAdages.length > 0) {
+          unlockedAdages = [allAdages[0]];
+        }
+
+        currentIndex = Math.max(0, unlockedAdages.length - 1);
+        renderAll();
+      } catch (err) {
+        document.getElementById("mainContainer").innerHTML = `
+          <div class="empty-state">
+            Could not load <strong>schedule.csv</strong>. If opening locally, run a local web server or upload the folder to Netlify Drop / GitHub Pages.
+          </div>
+        `;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
